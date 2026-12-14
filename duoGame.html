@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styleDuoGame.css">
+    <link rel="icon" href="logo.png">
+    <title>Pixel Heart</title>
+</head>
+
+<body>
+
+    <div id="divimg">
+        <h5 id="scorePlayer1"></h5>
+        <h5 id="scorePlayer2"></h5>
+        <h4 id="time">01:00</h4>
+        <img id="pixelPlayer1" src="" alt="">
+        <img id="pixelPlayer2" src="" alt="">
+        <img src="pixelCoeur.png" alt="" id="pixelCoeur">
+    </div>
+
+    <div id="divGameOver">
+            <h2>Game Over</h2>
+            <div id="player1">
+                <img id="pixelPlayer1Over" src="" alt="">
+                <h5 id="nomPlayer1"></h5> 
+                <h5>Score : <span id="scorePlayer1Over"></span></h5>           
+            </div>
+            <div id="player2">
+                <img id="pixelPlayer2Over" src="" alt="">
+                <h5 id="nomPlayer2"></h5> 
+                <h5>Score : <span id="scorePlayer2Over"></span></h5>     
+            </div>
+            <div>
+                <button id="again">Again</button>
+                <a href="index.html"><button>Exit</button></a>                
+            </div>
+    </div>
+
+    <div id="divbutton">
+        <button id="stage1">Stage 1</button>
+        <button id="stage2">Stage 2</button>
+        <button id="stage3">Stage 3</button>  
+        <a href="index.html"><button>Exit</button></a>
+    </div>
+
+</body>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const player1Name = params.get("player1");
+    const player2Name = params.get("player2");
+    
+    const caracteres = {hmz: {images: ["hmzFrontVeiw.png", "hmzBackVeiw.png", "hmzLeftVeiw.png", "hmzRightVeiw.png"] , background: "pixelDesert.png"},
+                        zttnrkz: {images: ["zttnrkzFrontVeiw.jpeg", "zttnrkzBackVeiw.jpeg", "zttnrkzLeftVeiw.jpeg", "zttnrkzRightVeiw.jpeg"] , background: "pixelCyber.png"},
+                        kaidou: {images: ["kaidouFrontVeiw.jpeg", "kaidouBackVeiw.jpeg", "kaidouLeftVeiw.jpeg", "kaidouRightVeiw.jpeg"] , background: "pixelArt.png"}};
+                        
+                 
+    let veiw = caracteres[player1Name].background ;
+
+    $("#divimg").css("background-image", `url(${veiw})`);
+
+    
+    $("#divGameOver").hide();
+    let divimg = $("#divimg");
+    let speed ;  
+
+    let player1 = { name : player1Name ,
+                    x: 0,
+                    y: 0,
+                    score: 0,
+                    timer: null,
+                    images: caracteres[player1Name].images,
+                    img: $("#pixelPlayer1"),
+                    scoreText: $("#scorePlayer1")};
+                    
+
+    let player2 = { name : player2Name ,
+                    x: 0,
+                    y: 0,
+                    score: 0,
+                    timer: null,
+                    images: caracteres[player2Name].images,
+                    img: $("#pixelPlayer2"),
+                    scoreText: $("#scorePlayer2")};
+
+    player1.scoreText.text(`${player1Name} Score 0`);
+    player2.scoreText.text(`${player2Name} Score 0`);                
+
+    let coeur = {  x: 0,
+                   y: 0,
+                   timer: null,
+                   img: $("#pixelCoeur")};
+
+    const sounds = { ready: new Audio("audioReady.mp3"),
+                     play: new Audio("audioPlay.mp3"),
+                     coeur: new Audio("audioEating.mp3"),
+                     end: new Audio("audioEnd.mp3")};
+
+    positionCara();
+    let keys = {};
+    let gameLoop;
+
+    $(document).on("keydown" , function(e){keys[e.key] = true});
+
+    $(document).on("keyup" , function(e){keys[e.key] = false});
+
+    function start(){
+        cancelAnimationFrame(gameLoop);
+        loop();
+    }
+
+    function loop(){
+
+        movePlayer(player2, keys, "ArrowUp","ArrowDown","ArrowLeft","ArrowRight");
+        movePlayer(player1, keys, "w","s","a","d");
+
+        changePositionCoeur(player1);
+        changePositionCoeur(player2);
+
+        gameLoop = requestAnimationFrame(loop);
+    }
+
+    function movePlayer(player , key , up , down , left , right){
+
+        let moved = false;
+
+        if(keys[up]) {player.y <= 0 ? player.y = divimg.innerHeight()  : player.y -= speed ; player.img.attr("src" , player.images[1]) ; moved = true};
+        if(keys[down]) {player.y >= divimg.innerHeight()  ? player.y = speed - player.img.innerHeight() : player.y += speed ; player.img.attr("src" , player.images[0]) ; moved = true};
+
+        if(keys[left]) {player.x <= 0 ? player.x = divimg.innerWidth()  : player.x -= speed ; player.img.attr("src" , player.images[2]); moved = true};
+        if(keys[right]) {player.x >= divimg.innerWidth()  ? player.x = speed - player.img.innerWidth() : player.x += speed ; player.img.attr("src" , player.images[3]) ; moved = true};
+
+        if(moved){
+            player.img.css({left: player.x+"px" , top: player.y+"px"});
+            caractereFront(player1);
+            caractereFront(player2);
+        }
+
+    }
+
+    function caractereFront(player){
+        clearTimeout(player.timer);
+        player.timer = setTimeout(()=>{ player.img.attr("src" , player.images[0])} , 300);
+    }    
+
+    function positionCara(){
+        player1.x = divimg.innerWidth() / 4 ;
+        player1.y = divimg.innerHeight() / 2 - 15;     
+        player1.img.attr("src" , player1.images[0]);
+        player1.img.css({left: player1.x+"px" , top: player1.y+"px"});
+        
+        player2.x = divimg.innerWidth() * 3 / 4;
+        player2.y = divimg.innerHeight() / 2 - 15;     
+        player2.img.attr("src" , player2.images[0]);
+        player2.img.css({left: player2.x+"px" , top: player2.y+"px"});   
+    }
+
+    positionCoeur();
+    function positionCoeur(){
+        coeur.x = Math.floor(Math.random() * (divimg.innerWidth() - coeur.img.innerWidth() + 1));
+        coeur.y = Math.floor(Math.random() * (divimg.innerHeight() - coeur.img.innerHeight() + 1)); 
+        coeur.img.css({left: coeur.x+"px" , top: coeur.y+"px"});
+    }
+
+    let points;
+    function changePositionCoeur(player){
+
+        let x = 15 ;
+        let caraLeft = player.x + x;
+        let caraRight = player.x + player.img.innerWidth() - x;
+        let caraTop = player.y + x;
+        let caraBottom = player.y + player.img.innerHeight() - x;
+
+        let coeurLeft = coeur.x + x;
+        let coeurRight = coeur.x + coeur.img.innerWidth() - x;
+        let coeurTop = coeur.y + x;
+        let coeurBottom = coeur.y + coeur.img.innerHeight() - x;
+
+        if(caraRight > coeurLeft && caraLeft < coeurRight && caraBottom > coeurTop && caraTop < coeurBottom){
+            sounds.coeur.currentTime = 1;            
+            sounds.coeur.play();
+            player.score += points ;
+            player.scoreText.text(`${player.name} Score ${player.score}`);
+            positionCoeur();
+            lancerTimerCoeur();
+        }
+    }
+
+    let btnstage1 = $("#stage1");
+    let btnstage2 = $("#stage2");
+    let btnstage3 = $("#stage3");
+
+    let courTimeCoeur;
+    let timerGame;
+    let time ;
+
+    
+    
+    btnstage1.on("click" , ()=> stage(5,100,7000));
+    btnstage2.on("click" , ()=> stage(7,200,5000));
+    btnstage3.on("click" , ()=> stage(10,300,3000));
+    
+    function stage(s , p , c){
+        speed = s ;
+        points = p ;
+        courTimeCoeur = c ;
+        readyTimer(); 
+        player1.score = 0;
+        player2.score = 0;
+        player1.scoreText.text(`${player1Name} Score 0`) ; 
+        player2.scoreText.text(`${player2Name} Score 0`) ; 
+        lancerTimerCoeur();
+    }
+
+    function readyTimer(){
+        clearInterval(timerGame);
+        time = 4; 
+        sounds.ready.currentTime = 0 ;
+        sounds.play.currentTime = 0 ;        
+        sounds.ready.play();
+        $("#time").text("00:04");
+        timerGame = setInterval(() =>{ time-- ;
+                                       $("#time").text("00:"+ String(time).padStart(2,"0"));
+                                       if(time <= 0){
+                                            clearInterval(timerGame); 
+                                            sounds.play.play();
+                                            positionCara();
+                                            startTimer();
+                                            start();
+                                        }
+                                     },1000);
+    }
+
+    function lancerTimerCoeur(){
+        clearTimeout(coeur.timer);
+        coeur.timer = setTimeout(() => {lancerTimerCoeur() ; positionCoeur()}, courTimeCoeur);
+    }
+    
+    function startTimer(){
+        clearInterval(timerGame);
+        time = 60;
+        $("#time").text("01:00");
+        timerGame = setInterval(() =>{ time-- ;
+                                       $("#time").text("00:"+ String(time).padStart(2,"0"));
+                                       if(time == 6){
+                                            sounds.end.currentTime = 0;
+                                            sounds.end.play()
+                                        }
+                                       if(time <= 0){
+                                            clearInterval(timerGame);
+                                            gameOver();
+                                       }
+                                     },1000);
+    }
+
+    let divGameOver = $("#divGameOver");
+    let divButton = $("#divbutton");
+
+    function gameOver(){
+
+        divButton.hide();
+        divimg.css("filter", "blur(5px)");
+        divGameOver.show();
+
+        $("#pixelPlayer1Over").attr("src", player1.images[0]);
+        $("#nomPlayer1").text(player1Name);
+        $("#scorePlayer1Over").text(player1.score);
+
+        $("#pixelPlayer2Over").attr("src", player2.images[0]);
+        $("#nomPlayer2").text(player2Name);
+        $("#scorePlayer2Over").text(player2.score);
+    }
+
+    $("#again").on("click", resetGame);
+    function resetGame(){
+        player1.score = 0;
+        player2.score = 0;
+
+        player1.scoreText.text(`${player1Name} Score 0`);
+        player2.scoreText.text(`${player2Name} Score 0`);
+
+        divGameOver.hide();
+        divimg.css("filter", "blur(0px)");
+        divButton.show();
+
+        cancelAnimationFrame(gameLoop);
+        stage(5, 100, 7000);
+    }
+
+</script>
+</html>
