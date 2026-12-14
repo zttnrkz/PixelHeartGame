@@ -98,3 +98,32 @@ body{
             inset 0 0 40px rgba(0,0,0,.5);
     }
 }
+
+/* Responsive */
+*{
+    box-sizing:border-box;
+}
+body{
+    min-height:100dvh;
+    height:auto;
+    padding:16px;
+    overflow-x:hidden;
+}
+#menu{
+    width:min(590px,100%);
+    padding:clamp(24px,6vw,40px);
+    gap:clamp(24px,5vw,35px);
+}
+#menu h1{
+    font-size:clamp(30px,9vw,42px);
+    text-align:center;
+}
+#menu div{
+    flex-wrap:wrap;
+    gap:clamp(14px,4vw,25px);
+}
+#menu button{
+    width:min(180px,36vw);
+    height:clamp(56px,16vw,70px);
+    font-size:clamp(20px,6vw,26px);
+}

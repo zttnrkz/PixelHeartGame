@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <link rel="stylesheet" href="styleSoloGame.css">
-    <link rel="icon" href="logo.png">
+    <link rel="icon" href="logo.webp">
     <title>Pixel Heart</title>
 </head>
 
@@ -15,7 +15,7 @@
         <h5 id="scorePlayer">0</h5>
         <h4 id="time">01:00</h4>
         <img id="pixelPlayer" src="" alt="">
-        <img src="pixelCoeur.png" alt="" id="pixelCoeur">
+        <img src="pixelCoeur.webp" alt="" id="pixelCoeur">
     </div>
 
     <div id="divGameOver">
@@ -39,14 +39,23 @@
         <a href="index.html"><button>Exit</button></a>
     </div>
 
+    <div class="touch-controls solo">
+        <div class="dpad" aria-label="Player">
+            <button type="button" class="up" data-key="ArrowUp" aria-label="Player up">&#9650;</button>
+            <button type="button" class="left" data-key="ArrowLeft" aria-label="Player left">&#9664;</button>
+            <button type="button" class="down" data-key="ArrowDown" aria-label="Player down">&#9660;</button>
+            <button type="button" class="right" data-key="ArrowRight" aria-label="Player right">&#9654;</button>
+        </div>
+    </div>
+
 </body>
 <script>
     const params = new URLSearchParams(window.location.search);
     const playerName = params.get("player");
 
-    const caracteres = {hmz: {images: ["hmzFrontVeiw.png", "hmzBackVeiw.png", "hmzLeftVeiw.png", "hmzRightVeiw.png"] , background: "pixelDesert.png"},
-                        zttnrkz: {images: ["zttnrkzFrontVeiw.jpeg", "zttnrkzBackVeiw.jpeg", "zttnrkzLeftVeiw.jpeg", "zttnrkzRightVeiw.jpeg"] , background: "pixelCyber.png"},
-                        kaidou: {images: ["kaidouFrontVeiw.jpeg", "kaidouBackVeiw.jpeg", "kaidouLeftVeiw.jpeg", "kaidouRightVeiw.jpeg"] , background: "pixelArt.png"}};
+    const caracteres = {hmz: {images: ["hmzFrontVeiw.webp", "hmzBackVeiw.webp", "hmzLeftVeiw.webp", "hmzRightVeiw.webp"] , background: "pixelDesert.webp"},
+                        zttnrkz: {images: ["zttnrkzFrontVeiw.webp", "zttnrkzBackVeiw.webp", "zttnrkzLeftVeiw.webp", "zttnrkzRightVeiw.webp"] , background: "pixelCyber.webp"},
+                        kaidou: {images: ["kaidouFrontVeiw.webp", "kaidouBackVeiw.webp", "kaidouLeftVeiw.webp", "kaidouRightVeiw.webp"] , background: "pixelArt.webp"}};
                         
                  
     let veiw = caracteres[playerName].background ;
@@ -83,8 +92,46 @@
     let keys = {};
     let gameLoop;
 
-    $(document).on("keydown" , function(e){keys[e.key] = true});
+    $(document).on("keydown" , function(e){ if(e.key.startsWith("Arrow")) e.preventDefault(); keys[e.key] = true});
     $(document).on("keyup" , function(e){keys[e.key] = false});
+
+    /* Touch controls: same keys object as the keyboard */
+    $(".dpad button").on("pointerdown", function(e){
+        e.preventDefault();
+        keys[$(this).data("key")] = true;
+        $(this).addClass("pressed");
+    });
+    $(".dpad button").on("pointerup pointercancel pointerleave lostpointercapture", function(e){
+        e.preventDefault();
+        keys[$(this).data("key")] = false;
+        $(this).removeClass("pressed");
+    });
+    $(".dpad button").on("contextmenu", function(e){ e.preventDefault(); });
+
+    /* Keep positions and speed proportional when the play area changes size */
+    let baseSpeed;
+    let lastDivWidth = divimg.innerWidth();
+    let lastDivHeight = divimg.innerHeight();
+
+    function scaledSpeed(){
+        return baseSpeed * Math.min(1, divimg.innerWidth() / 1100);
+    }
+
+    $(window).on("resize", function(){
+        let newWidth = divimg.innerWidth();
+        let newHeight = divimg.innerHeight();
+        if(lastDivWidth && lastDivHeight){
+            player.x *= newWidth / lastDivWidth;
+            player.y *= newHeight / lastDivHeight;
+            coeur.x *= newWidth / lastDivWidth;
+            coeur.y *= newHeight / lastDivHeight;
+            player.img.css({left: player.x+"px" , top: player.y+"px"});
+            coeur.img.css({left: coeur.x+"px" , top: coeur.y+"px"});
+        }
+        lastDivWidth = newWidth;
+        lastDivHeight = newHeight;
+        if(baseSpeed) speed = scaledSpeed();
+    });
 
     function start(){
         cancelAnimationFrame(gameLoop);
@@ -139,7 +186,7 @@
     let points;
     function changePositionCoeur(player){
 
-        let x = 15 ;
+        let x = Math.max(4, Math.min(15, player.img.innerWidth() * 15 / 70));
         let caraLeft = player.x + x;
         let caraRight = player.x + player.img.innerWidth() - x;
         let caraTop = player.y + x;
@@ -175,7 +222,8 @@
     btnstage3.on("click" , ()=> stage(10,300,3000));
     
     function stage(s , p , c){
-        speed = s ;
+        baseSpeed = s ;
+        speed = scaledSpeed();
         points = p ;
         courTimeCoeur = c ;
         readyTimer(); 
